@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+<title>BTC Portfolio — Neon Z</title>
+<meta name="theme-color" content="#0a0b10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="BTC Neon Z">
+
+<style>
+  :root{
+    --bg:#0a0b10; --bg2:#0e1020;
+    --glass:#0f1424cc; --line:#1d2540; --line2:#2b365f;
+    --txt:#eaf0ff; --sub:#9fb0d0;
+    --accent:#7b91ff; --accent2:#2ee6a6; --warn:#ff6b86;
+    --chip:#121a30;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{height:100%}
+  body{
+    margin:0; color:var(--txt); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans JP", Arial;
+    background: radial-gradient(1100px 600px at 80% -10%, rgba(123,145,255,.25), transparent 55%),
+                radial-gradient(1200px 600px at -10% 110%, rgba(46,230,166,.14), transparent 50%),
+                linear-gradient(180deg, #0a0b10 0%, #0e1220 100%);
+    overflow-x:hidden;
+  }
+
+  /* animated nebula dots */
+  .fx{
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(120px 120px at 15% 25%, rgba(123,145,255,.15), transparent 60%),
+      radial-gradient(160px 160px at 85% 70%, rgba(46,230,166,.10), transparent 60%),
+      radial-gradient(200px 120px at 60% 5%, rgba(255,107,134,.08), transparent 60%);
+    filter: blur(20px);
+    animation: float 14s ease-in-out infinite alternate;
+  }
+  @keyframes float{
+    0%{ transform: translateY(0px) }
+    100%{ transform: translateY(-14px) }
+  }
+
+  header{
+    position:sticky; top:0; z-index:10;
+    padding:16px 16px 12px; backdrop-filter: blur(10px);
+    background: linear-gradient(180deg, rgba(10,12,18,.8) 0%, rgba(10,12,18,.35) 100%);
+    border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:12px;
+  }
+  .logo{
+    width:36px; height:36px; border-radius:10px;
+    background: conic-gradient(from 220deg, var(--accent), #8affdb 40%, #5b6cff 70%, #8a9aff 100%);
+    box-shadow: 0 6px 28px rgba(123,145,255,.35);
+  }
+  h1{margin:0; font-size:18px; letter-spacing:.4px}
+  .subtitle{color:var(--sub); font-size:12px; margin-top:2px}
+
+  .wrap{position:relative; z-index:1; padding:14px; display:grid; gap:14px}
+
+  /* Total card */
+  .total{
+    border:1px solid var(--line2); border-radius:16px; padding:14px;
+    background: linear-gradient(180deg, rgba(18,22,40,.7), rgba(12,16,28,.7));
+    box-shadow: 0 12px 40px rgba(20,30,60,.35) inset, 0 10px 40px rgba(0,0,0,.25);
+  }
+  .total .row{display:flex; justify-content:space-between; align-items:flex-end; margin:6px 0}
+  .k{color:var(--sub); font-size:12px}
+  .v{font-family: ui-monospace, Menlo, monospace; font-size:20px}
+
+  /* ring */
+  .ring{
+    position: relative; width: 112px; height: 112px; border-radius: 50%;
+    background:
+      conic-gradient(var(--accent2) var(--deg), rgba(255,255,255,.06) 0);
+    display:grid; place-items:center;
+    border:1px solid var(--line);
+  }
+  .ring::after{
+    content:""; position:absolute; inset:8px; border-radius:50%;
+    background: linear-gradient(180deg, rgba(16,20,38,.9), rgba(12,16,30,.9));
+    border:1px solid var(--line2);
+    box-shadow: inset 0 6px 24px rgba(0,0,0,.35);
+  }
+  .ring .num{position:relative; z-index:1; font-size:18px; font-weight:700}
+  .pnl{font-size:18px; font-weight:700}
+  .pos{color:var(--accent2)} .neg{color:var(--warn)}
+  .chip{
+    display:inline-flex; gap:8px; align-items:center;
+    background:var(--chip); border:1px solid var(--line); color:var(--sub);
+    padding:6px 10px; border-radius:999px; font-size:12px;
+  }
+
+  /* BTC card */
+  .card{
+    border:1px solid var(--line2); border-radius:16px; padding:14px;
+    background: linear-gradient(180deg, rgba(18,22,40,.65), rgba(10,14,26,.65));
+  }
+  .head{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px}
+  .sym{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.5px}
+  .sym .badge{font-size:11px; color:var(--sub); border:1px solid var(--line); padding:4px 8px; border-radius:999px; background:#0c1222}
+  .row{display:flex; justify-content:space-between; margin:7px 0}
+  .label{color:var(--sub); font-size:12px}
+  .val{font-family: ui-monospace, Menlo, monospace; font-size:16px}
+
+  /* goal bar */
+  .goal{
+    margin-top:8px;
+    height:10px; border:1px solid var(--line2); border-radius:999px; background:#0d1222; overflow:hidden;
+  }
+  .goal .bar{
+    height:100%; width:0%;
+    background: linear-gradient(90deg, #2ee6a6, #7b91ff);
+    box-shadow: 0 0 24px rgba(46,230,166,.45);
+    transition: width .5s ease;
+  }
+  .goaltext{display:flex; justify-content:space-between; font-size:11px; color:var(--sub); margin-top:6px}
+
+  /* bottom sheet controls */
+  .fab{
+    position:fixed; right:14px; bottom:18px; width:56px; height:56px; border-radius:50%;
+    background: linear-gradient(180deg, #3341a8, #18203c); border:1px solid #4452c8;
+    color:#e8ecff; font-size:22px; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 24px rgba(0,0,0,.35); z-index:20;
+  }
+  .sheet{
+    position:fixed; left:0; right:0; bottom:-400px; z-index:15;
+    background: #0b1022e6; backdrop-filter: blur(12px);
+    border-top:1px solid var(--line); border-top-left-radius:16px; border-top-right-radius:16px;
+    padding:16px; transition: transform .28s ease; transform: translateY(0);
+  }
+  .sheet.open{ transform: translateY(-400px); }
+  .sheet h3{margin:0 0 10px; font-size:14px; color:var(--sub)}
+  .controls{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .field{background:#0d142c; border:1px solid var(--line2); border-radius:12px; padding:10px}
+  .field label{display:block; font-size:12px; color:var(--sub); margin-bottom:6px}
+  .field input{width:100%; background:#0c1226; border:1px solid #22305a; color:var(--txt);
+               padding:10px 12px; border-radius:10px; font-size:16px}
+  .btn{
+    width:100%; background:#14214a; border:1px solid #273a84; color:#dfe7ff;
+    padding:12px; border-radius:12px; font-size:14px; text-align:center
+  }
+  .btn.primary{ background: linear-gradient(180deg, #4153ff, #2736a0); border-color:#4b60ff }
+  .toast{
+    position:fixed; left:50%; bottom:22px; transform:translateX(-50%);
+    background:#0f1630; color:#e6ecff; border:1px solid #2c3b78;
+    padding:10px 14px; border-radius:10px; font-size:13px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:30
+  }
+  .toast.show{opacity:1}
+
+  /* desktop widen */
+  @media (min-width:820px){
+    .wrap{max-width:820px; margin: 0 auto;}
+  }
+</style>
+</head>
+<body>
+<div class="fx"></div>
+
+<header>
+  <div class="logo"></div>
+  <div>
+    <h1>BTC NEON Z</h1>
+    <div class="subtitle">Z-Gen Crypto Dashboard</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- TOTAL -->
+  <section class="total">
+    <div class="grid" style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:center;">
+      <div>
+        <div class="k">総評価額</div>
+        <div class="v" id="totalValue">-</div>
+        <div class="k" style="margin-top:6px;">総損益</div>
+        <div class="pnl" id="totalPnL">-</div>
+      </div>
+
+      <div style="display:grid; gap:8px; justify-items:center">
+        <div class="ring" id="ring" style="--deg:0deg"><div class="num" id="ringNum">0%</div></div>
+        <span class="chip">🎯 目標 含み益 <span id="goalText">¥200,000</span></span>
+      </div>
+    </div>
+
+    <div class="goal" title="目標に対する達成度">
+      <div class="bar" id="goalBar"></div>
+    </div>
+    <div class="goaltext">
+      <span>達成度</span><span id="goalPct">0%</span>
+    </div>
+  </section>
+
+  <!-- BTC card -->
+  <section class="card">
+    <div class="head">
+      <div class="sym">₿ BTC <span class="badge" id="pxChip">-</span></div>
+      <span class="chip">保有 <span id="amtChip">-</span> BTC</span>
+    </div>
+
+    <div class="row"><div class="label">元本（初回は80万数千/数百円で自動設定）</div><div class="val" id="cost">-</div></div>
+    <div class="row"><div class="label">現在価格</div><div class="val" id="price">-</div></div>
+    <div class="row"><div class="label">評価額</div><div class="val" id="mv">-</div></div>
+    <div class="row"><div class="label">含み損益</div><div class="val" id="pnl">-</div></div>
+    <div class="row"><div class="label">損益率</div><div class="val" id="pnlp">-</div></div>
+    <div class="row"><div class="label">損益分岐価格</div><div class="val" id="breakeven">-</div></div>
+    <div class="row"><div class="label">±1%価格変動の損益影響</div><div class="val" id="delta1">-</div></div>
+    <div class="row"><div class="label">更新</div><div class="val" id="stamp">-</div></div>
+  </section>
+
+</div>
+
+<!-- controls -->
+<button class="fab" id="fab">⚙️</button>
+<div class="sheet" id="sheet">
+  <h3>コントロール</h3>
+  <div class="controls">
+    <div class="field">
+      <label>目標含み益（JPY）</label>
+      <input id="inpTarget" type="number" inputmode="numeric" placeholder="200000" />
+    </div>
+    <div class="field">
+      <label>保有量（BTC）※空欄ならロック値を使用</label>
+      <input id="inpAmount" type="number" inputmode="decimal" step="0.00000001" placeholder="" />
+    </div>
+    <button class="btn primary" id="applyBtn">適用して保存</button>
+    <button class="btn" id="refreshBtn">価格を更新</button>
+    <button class="btn" id="resetBtn">初期化（元本を再ランダム & 保有量再ロック）</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">保存しました</div>
+
+<script>
+  const $ = s => document.querySelector(s);
+  const yen = n => (n===null||isNaN(n))? "-" : Number(n).toLocaleString('ja-JP',{style:'currency',currency:'JPY',maximumFractionDigits:0});
+  const toast = m => { const t=$("#toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1500); };
+  const pct = n => (isFinite(n)? (n*100).toFixed(0)+'%' : '-');
+
+  // ===== Persistence =====
+  const STORE='btc_neon_z_real_v1';
+  let state = {
+    principal: null,       // 初回のみ 800,100〜809,900（100円刻み）で自動決定
+    amount_btc: null,      // 初回は principal/price でロック
+    target: 200000,
+    last_price: null
+  };
+  function load(){
+    try{
+      const s = JSON.parse(localStorage.getItem(STORE)||'null');
+      if(s) state = {...state, ...s};
+    }catch(_){}
+    $("#inpTarget").value = state.target ?? 200000;
+    $("#inpAmount").value = state.amount_btc ?? '';
+    $("#goalText").textContent = yen(state.target ?? 200000);
+  }
+  function save(){
+    localStorage.setItem(STORE, JSON.stringify(state));
+    toast('保存しました（この端末）');
+  }
+  function resetAll(){
+    localStorage.removeItem(STORE);
+    state = {principal:null, amount_btc:null, target:200000, last_price:null};
+    load();
+  }
+
+  // 初回 principal を 800,100〜809,900 の範囲でランダム（100円刻み）
+  function seedPrincipal(){
+    const min = 800100, max = 809900, step = 100;
+    const steps = Math.floor((max - min)/step) + 1;
+    return min + Math.floor(Math.random()*steps)*step;
+  }
+
+  function setRing(progress){ // 0..1
+    const deg = Math.max(0, Math.min(1, progress)) * 360;
+    $("#ring").style.setProperty('--deg', deg+'deg');
+    $("#ringNum").textContent = Math.round(progress*100) + '%';
+    $("#goalPct").textContent = Math.round(progress*100) + '%';
+    $("#goalBar").style.width = Math.round(progress*100) + '%';
+  }
+
+  function compute(price){
+    if(state.principal==null || state.amount_btc==null){
+      state.principal = seedPrincipal();
+      state.amount_btc = state.principal / price; // 初回ロック
+      save();
+    }
+    const principal = Number(state.principal)||0;
+    const amt = (state.amount_btc==null || isNaN(state.amount_btc)) ? 0 : Number(state.amount_btc);
+
+    const mv = amt * price;
+    const pnl = mv - principal;
+    const pnlp = principal>0 ? (pnl/principal) : 0;
+    const breakeven = amt>0 ? principal/amt : NaN;
+    const delta = amt * (price * 0.01); // ±1% での評価額変化 ≒ 損益変化
+    const progress = (state.target>0)? Math.max(0, Math.min(1, pnl / state.target)) : 0;
+
+    // TOTAL
+    $("#totalValue").textContent = yen(mv);
+    const pnlEl = $("#totalPnL");
+    pnlEl.textContent = yen(pnl);
+    pnlEl.className = 'pnl ' + (pnl>=0?'pos':'neg');
+
+    // Card
+    $("#amtChip").textContent = amt.toFixed(8);
+    $("#cost").textContent = yen(principal);
+    $("#price").textContent = yen(price);
+    $("#pxChip").textContent = yen(price) + " / BTC";
+    $("#mv").textContent = yen(mv);
+    const pnlCell = $("#pnl");
+    pnlCell.textContent = yen(pnl);
+    pnlCell.className = 'val ' + (pnl>=0?'pos':'neg');
+    $("#pnlp").textContent = isFinite(pnlp)? (pnlp*100).toFixed(2)+'%' : '-';
+    $("#breakeven").textContent = yen(breakeven);
+    $("#delta1").textContent = (pnl>=0?'+':'') + yen(delta).replace('¥','');
+
+    setRing(progress);
+    $("#stamp").textContent = new Date().toLocaleString('ja-JP');
+  }
+
+  async function fetchPrice(){
+    try{
+      const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=jpy");
+      const js = await res.json();
+      const price = js.bitcoin?.jpy ?? null;
+      if(!price) throw new Error('価格取得失敗');
+      state.last_price = price;
+      compute(price);
+    }catch(e){
+      $("#pxChip").textContent = "価格取得エラー";
+    }
+  }
+
+  // events
+  $("#fab").addEventListener("click", ()=> $("#sheet").classList.toggle("open"));
+  $("#applyBtn").addEventListener("click", ()=>{
+    const t = Number($("#inpTarget").value)||0;
+    const a = $("#inpAmount").value;
+    state.target = t;
+    if(a!=='' && !isNaN(Number(a))) state.amount_btc = Number(a);
+    save();
+    if(state.last_price) compute(state.last_price);
+    $("#sheet").classList.remove("open");
+  });
+  $("#refreshBtn").addEventListener("click", fetchPrice);
+  $("#resetBtn").addEventListener("click", ()=>{
+    resetAll();
+    fetchPrice();
+  });
+  document.addEventListener("click",(e)=>{
+    const sh=$("#sheet"), fb=$("#fab");
+    if(sh.classList.contains("open") && !sh.contains(e.target) && e.target!==fb) sh.classList.remove("open");
+  });
+
+  load();
+  fetchPrice();
+  setInterval(fetchPrice, 60_000);
+</script>
+</body>
+</html>
